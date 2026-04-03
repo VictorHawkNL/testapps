@@ -1,0 +1,22 @@
+{
+  "name": "testapps",
+  "version": "1.0.0",
+  "description": "Sends a daily WhatsApp message with Rotterdam's weather forecast: temperature, rain chance, wind speed, and more.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "send-now": "SEND_NOW=1 node index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "http://local_proxy@127.0.0.1:36435/git/VictorHawkNL/testapps"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "node-cron": "^4.2.1",
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.6"
+  }
+}

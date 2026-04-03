@@ -1,67 +1,103 @@
 # WhatsApp Weather Bot — Rotterdam
 
-Sends a daily WhatsApp message with Rotterdam's weather forecast: temperature, rain chance, wind speed, and more.
+Sends a daily WhatsApp message with Rotterdam's weather: temperature, rain chance, wind speed/gusts, and more.
 
-**No paid services or API keys required** — uses [Open-Meteo](https://open-meteo.com) (free weather API) and [CallMeBot](https://www.callmebot.com/blog/free-api-whatsapp-messages/) (free WhatsApp delivery).
+**Completely free** — uses your own WhatsApp account (no third-party service or API key needed).
+
+- **[whatsapp-web.js](https://wwebjs.dev)** — controls WhatsApp Web via your own account
+- **[Open-Meteo](https://open-meteo.com)** — free weather API, no key needed
+
+---
+
+## Requirements
+
+- Node.js 18+
+- A phone with WhatsApp installed (for the first-time QR scan)
 
 ---
 
 ## Setup
 
-### 1. Activate CallMeBot (one-time)
-
-1. Save the number **+34 644 59 21 83** as a WhatsApp contact (name it "CallMeBot" or anything).
-2. Send this exact message to that contact on WhatsApp:
-   ```
-   I allow callmebot to send me messages
-   ```
-3. You'll receive a reply with your personal **API key** — save it.
-
-### 2. Configure the bot
+### 1. Install dependencies
 
 ```bash
-cp .env.example .env
-# Edit .env with your phone number (international format) and API key
+npm install
 ```
 
-Or export directly:
-```bash
-export WHATSAPP_PHONE="+31612345678"
-export CALLMEBOT_APIKEY="123456"
-```
+### 2. Set your phone number
 
-### 3. Install dependencies
-
-The bot only uses Python standard library — **no pip install needed**.
-
-Requires Python 3.7+.
-
-### 4. Test it
+The number that will **receive** the message (yours), in international format without `+` or spaces:
 
 ```bash
-python3 weather_bot.py
+export TARGET_PHONE="31612345678"   # Dutch example
 ```
 
-You should receive a WhatsApp message within a few seconds.
+### 3. First run — scan the QR code
+
+```bash
+npm start
+```
+
+A QR code will appear in the terminal. Open WhatsApp on your phone → **Linked Devices** → **Link a Device** → scan the QR code.
+
+The session is saved in `.wwebjs_auth/` — you only need to scan once.
+
+### 4. Test: send the message immediately
+
+```bash
+SEND_NOW=1 npm start
+```
+
+You'll receive the weather message right away.
 
 ---
 
-## Schedule daily messages (Linux/macOS)
+## Schedule daily messages
 
-Use cron to run the bot every morning at 07:00:
+The bot runs on a cron schedule (default: **07:00 every day**, Amsterdam time).
+
+Override with `CRON_SCHEDULE`:
 
 ```bash
-crontab -e
+# Send at 06:30 every day
+export CRON_SCHEDULE="30 6 * * *"
+npm start
 ```
 
-Add this line (adjust the path):
-```
-0 7 * * * WHATSAPP_PHONE="+31612345678" CALLMEBOT_APIKEY="123456" /usr/bin/python3 /path/to/weather_bot.py >> /tmp/weather_bot.log 2>&1
+### Run as a background service (Linux — systemd)
+
+Create `/etc/systemd/system/weather-bot.service`:
+
+```ini
+[Unit]
+Description=WhatsApp Weather Bot
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /path/to/index.js
+Environment=TARGET_PHONE=31612345678
+Environment=CRON_SCHEDULE=0 7 * * *
+Restart=on-failure
+User=your-username
+
+[Install]
+WantedBy=multi-user.target
 ```
 
-Or if you use a `.env` file:
+Then:
+
+```bash
+systemctl enable --now weather-bot
 ```
-0 7 * * * export $(cat /path/to/.env | xargs) && /usr/bin/python3 /path/to/weather_bot.py >> /tmp/weather_bot.log 2>&1
+
+### Or via cron (simpler, but less reliable for long-running process)
+
+Keep the bot running with `pm2`:
+
+```bash
+npm install -g pm2
+TARGET_PHONE=31612345678 pm2 start index.js --name weather-bot
+pm2 save && pm2 startup
 ```
 
 ---
@@ -69,21 +105,15 @@ Or if you use a `.env` file:
 ## Example message
 
 ```
-Weather Rotterdam — Thursday, 03 April 2026
+🌧️ Weather Rotterdam — Thursday, 3 April 2026
 
-Conditions: Partly cloudy
-Temperature: 8°C — 14°C (feels like up to 12°C)
+Conditions: Partly cloudy ⛅
+Temperature: 8°C – 14°C (feels like up to 12°C)
 
-Rain: 30% chance, 1.2 mm expected
+🌧 Rain: 30% chance, 1.2 mm expected
 
-Wind: Fresh breeze from SW at 35 km/h
+💨 Wind: Fresh breeze from SW at 35 km/h
 Gusts: up to 52 km/h
 
-Sunrise: 07:12  Sunset: 20:31
+🌅 Sunrise: 07:12   🌇 Sunset: 20:31
 ```
-
----
-
-## Weather data
-
-Powered by [Open-Meteo](https://open-meteo.com) — free, open-source, no account needed.
